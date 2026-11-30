@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { supabase } from "@/lib/supabaseClient"
+import { pageHref } from "@/nav/page-paths"
 
 const weekdays = [
   "Monday",
@@ -207,7 +208,7 @@ export default function ClassesPage() {
                 <div>
                   <CardTitle><h2 id="month-classes-heading" className="m-0 text-lg font-semibold text-card-foreground">Month Classes</h2></CardTitle>
                   <CardDescription>
-                    Regular monthly schedule. Check <a className="font-medium text-foreground underline underline-offset-4" href="/">Home News</a> for exceptions.
+                    Regular monthly schedule. Check <a className="font-medium text-foreground underline underline-offset-4" href={pageHref("/")}>Home News</a> for exceptions.
                   </CardDescription>
                 </div>
               </div>

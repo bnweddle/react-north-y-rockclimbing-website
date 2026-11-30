@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/bottom-navigation"
 
 import { navItems } from "@/nav/navigation"
+import { pageHref } from "@/nav/page-paths"
 
 export function MobileBottomNav({ currentPath }) {
   return (
@@ -14,7 +15,7 @@ export function MobileBottomNav({ currentPath }) {
       value={currentPath}
       activationMode="manual"
       onValueChange={({ value }) => {
-        if (value !== currentPath) window.location.assign(value)
+        if (value !== currentPath) window.location.assign(pageHref(value))
       }}
     >
       

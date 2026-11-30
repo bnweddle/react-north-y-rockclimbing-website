@@ -1,6 +1,5 @@
 // src/nav/navigation.jsx
-
-import { CalendarDays, Home, Mountain } from "lucide-react"
+import { CalendarDays, Home, Mountain, Contact } from "lucide-react"
 
 export const navItems = [
   {
@@ -21,5 +20,11 @@ export const navItems = [
     icon: Mountain,
     color: "plum",
   },
+  {
+    title: "Contact Us",
+    url: "/contact",
+    icon: Contact,
+    color: "brown"
+  }
 
 ]

@@ -1,4 +1,5 @@
 import { navItems } from "@/nav/navigation"
+import { pageHref, pageLocation } from "@/nav/page-paths"
 
 import {
   Sidebar,
@@ -10,12 +11,12 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
 
-export function AppSidebar() {
+export function AppSidebar({ currentPath }) {
   return (
     <Sidebar collapsible="icon" className="app-sidebar">
       <SidebarContent>
         <div className="sidebar-brand">
-          <img src="/climbing-logo.svg" alt="" />
+          <img src={`${pageLocation(window.location.pathname).base}climbing-logo.svg`} alt="" />
           <div className="sidebar-brand-text">
             <span style={{ fontFamily: "BiotripCapsBold" }}>North Y</span>
             <strong style={{ fontFamily: "BiotripCapsBold" }}>Rock Climbing</strong>
@@ -33,11 +34,8 @@ export function AppSidebar() {
                     <SidebarMenuButton
                     className="app-sidebar-link"
                     data-nav-color={item.color}
-                    isActive={
-                      window.location.pathname === item.url ||
-                      (item.url === "/routes" && window.location.pathname.startsWith("/routes/"))
-                    }
-                    render={<a href={item.url} />}
+                    isActive={currentPath === item.url}
+                    render={<a href={pageHref(item.url)} />}
                     >
                     <item.icon />
                     <span style={{ fontFamily: "BiotripCapsBold" }}>{item.title}</span>

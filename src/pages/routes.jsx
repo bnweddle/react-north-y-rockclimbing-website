@@ -6,6 +6,7 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import formatDate, { getRouteAgeStatus } from "@/lib/formatDate"
 import { supabase } from "@/lib/supabaseClient"
+import { pageHref } from "@/nav/page-paths"
 
 
 const routeAgeIcons = {
@@ -204,7 +205,7 @@ export default function RoutesPage({ isPast = false }) {
               {isPast ? "Explore previously removed routes." : "Explore the routes currently on the wall."}
             </p>
           </div>
-          <a className={buttonVariants({ variant: "outline", size: "lg", className: "route-page-link" })} href={isPast ? "/routes" : "/routes/past"}>
+          <a className={buttonVariants({ variant: "outline", size: "lg", className: "route-page-link" })} href={pageHref(isPast ? "/routes" : "/routes/past")}>
             {isPast ? "Active Routes" : "Past Routes"}
           </a>
         </header>

@@ -1,17 +1,21 @@
+import { lazy, Suspense } from "react"
 import './App.css'
 import { AppSidebar } from "@/nav/app-sidebar"
 import { MobileBottomNav } from "@/nav/mobile-bottom-nav"
 import { navItems } from "@/nav/navigation"
-import HomePage from "@/pages/home"
-import RoutesPage from "@/pages/routes"
-import ClassesPage from "@/pages/classes"
+import { pageHref, pageLocation } from "@/nav/page-paths"
 import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
 
+const HomePage = lazy(() => import("@/pages/home"))
+const RoutesPage = lazy(() => import("@/pages/routes"))
+const ClassesPage = lazy(() => import("@/pages/classes"))
+const ContactPage = lazy(() => import("@/pages/contact"))
+
 function App() {
-  const currentPath = window.location.pathname
+  const currentPath = pageLocation(window.location.pathname).page
   const navigationPath = currentPath === "/routes/past" ? "/routes" : currentPath
 
   let page
@@ -28,11 +32,14 @@ function App() {
     case "/classes":
       page = <ClassesPage />
       break
+    case "/contact":
+      page = <ContactPage />
+      break
     default:
       page = (
         <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6">
           <h1>Page not found</h1>
-          <a className="underline" href="/">Go to Home</a>
+          <a className="underline" href={pageHref("/")}>Go to Home</a>
         </div>
       )
   }
@@ -40,7 +47,7 @@ function App() {
   return (
     <SidebarProvider className="h-dvh min-h-0 overflow-hidden">
       <div className="hidden md:block">
-        <AppSidebar />
+        <AppSidebar currentPath={navigationPath} />
       </div>
 
       <main
@@ -51,7 +58,7 @@ function App() {
           <SidebarTrigger className="navigation-toggle" />
         </div>
 
-        {page}
+        <Suspense fallback={null}>{page}</Suspense>
       </main>
 
       <div className="md:hidden">
