@@ -1,18 +1,28 @@
-import { useEffect, useRef, useState } from 'react'
-import { ArrowUpIcon, ChevronDownIcon, SparkleIcon, TriangleAlertIcon } from "lucide-react"
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { ArrowUpIcon, ChevronDownIcon, InfoIcon, SparkleIcon, TriangleAlertIcon, XIcon } from "lucide-react"
 import { FaSkullCrossbones } from "react-icons/fa6"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import {
+  FloatingPanel,
+  FloatingPanelCloseTrigger,
+  FloatingPanelContent,
+  FloatingPanelControl,
+  FloatingPanelHeader,
+  FloatingPanelTitle,
+  FloatingPanelTrigger,
+} from "@/components/ui/floating-panel"
 import formatDate, { getRouteAgeStatus } from "@/lib/formatDate"
 import { supabase } from "@/lib/supabaseClient"
 import { pageHref } from "@/nav/page-paths"
 
 
 const routeAgeIcons = {
-  new: { Icon: SparkleIcon, label: "New route" },
-  aging: { Icon: TriangleAlertIcon, label: "Route is at least 9 months old" },
-  overdue: { Icon: FaSkullCrossbones, label: "Route is more than a year old" },
+  new: { Icon: SparkleIcon, label: "New route", title: "NEW", description: "Under 1 month old" },
+  aging: { Icon: TriangleAlertIcon, label: "Route is at least 9 months old", title: "WARNING", description: "9-12 months old" },
+  overdue: { Icon: FaSkullCrossbones, label: "Route is more than a year old", title: "OVERDUE", description: "Over 1 year old" },
 }
 
 // for making sure route grades are sorted in natural numeric order without case sensitivity
@@ -63,13 +73,24 @@ function compareRouteGrades(a, b, order) {
     : naturalOrder.compare(second, first)
 }
 
-function RouteDateBadge({ date, isPast }) {
+function RouteDateBadge({ date, isPast, setDate }) {
   const indicator = isPast ? null : routeAgeIcons[getRouteAgeStatus(date)]
+
+  if (isPast) {
+    return (
+      <Badge variant="secondary" className="text-lg" style={{ fontFamily: "Bellfast" }}>
+        <span className="relative top-[0.1em]">
+          <span className="sr-only">Set </span>{formatDate(setDate) || "Unknown"}
+          {" - "}
+          <span className="sr-only">removed </span>{formatDate(date) || "Unknown"}
+        </span>
+      </Badge>
+    )
+  }
 
   return (
     <Badge variant="secondary" className="gap-2 text-lg [&>svg]:size-7! [&>svg.lucide]:stroke-[2.5]" style={{ fontFamily: "Bellfast" }}>
       {indicator && <indicator.Icon aria-hidden="true" />}
-      {isPast && <span className="font-sans text-sm">REMOVED</span>}
       <span className="relative top-[0.1em]">{formatDate(date)}</span>
       {indicator && <span className="sr-only">{indicator.label}</span>}
     </Badge>
@@ -91,13 +112,49 @@ function textColorStyle(value) {
   return { color: value }
 }
 
+function centeredLegendGeometry(width, height, contentHeight) {
+  const size = {
+    width: Math.min(320, Math.max(0, width - 32)),
+    height: Math.min(contentHeight, Math.max(0, height - 32)),
+  }
+
+  return {
+    size,
+    position: { x: (width - size.width) / 2, y: (height - size.height) / 2 },
+  }
+}
+
 export default function RoutesPage({ isPast = false }) {
   const [routes, setRoutes] = useState([])
   const [sortOrder, setSortOrder] = useState(isPast ? "newest" : "")
   const [wall, setWall] = useState("")
   const [grade, setGrade] = useState("")
   const [showBackToTop, setShowBackToTop] = useState(false)
+  const [showLegend, setShowLegend] = useState(false)
+  const [legendGeometry, setLegendGeometry] = useState(null)
+  const [legendHeader, setLegendHeader] = useState(null)
+  const [legendContent, setLegendContent] = useState(null)
   const scrollRegionRef = useRef(null)
+
+  useLayoutEffect(() => {
+    if (!showLegend || !legendHeader || !legendContent) return
+
+    function centerLegend() {
+      // Ignore the opening scale animation and allow for rounded layout heights.
+      const contentHeight = legendHeader.offsetHeight + legendContent.offsetHeight + 2
+      setLegendGeometry(centeredLegendGeometry(window.innerWidth, window.innerHeight, contentHeight))
+    }
+
+    const observer = new ResizeObserver(centerLegend)
+    observer.observe(legendHeader)
+    observer.observe(legendContent)
+    centerLegend()
+    window.addEventListener("resize", centerLegend)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener("resize", centerLegend)
+    }
+  }, [showLegend, legendHeader, legendContent])
 
   function changeFilter(setFilter, value) {
     setFilter(value)
@@ -200,7 +257,62 @@ export default function RoutesPage({ isPast = false }) {
       >
         <header className="page-header flex shrink-0 flex-wrap items-end justify-between gap-4 text-left">
           <div className="space-y-1">
-            <h1 id="routes-title" className="m-0 text-3xl font-semibold tracking-tight text-foreground md:text-4xl" style={{ fontFamily: "BiotripCapsBold" }}>{isPast ? "Past Routes" : "Routes"}</h1>
+            <div className="flex items-center gap-2">
+              <h1 id="routes-title" className="m-0 text-3xl font-semibold tracking-tight text-foreground md:text-4xl" style={{ fontFamily: "BiotripCapsBold" }}>{isPast ? "Past Routes" : "Routes"}</h1>
+              {!isPast && (
+                <FloatingPanel
+                  open={showLegend}
+                  onOpenChange={({ open }) => {
+                    if (open) setLegendGeometry(centeredLegendGeometry(window.innerWidth, window.innerHeight, 280))
+                    setShowLegend(open)
+                  }}
+                  defaultSize={{ width: 320, height: 280 }}
+                  size={legendGeometry?.size}
+                  position={legendGeometry?.position}
+                  onPositionChange={({ position }) => setLegendGeometry((current) => ({ ...current, position }))}
+                  resizable={false}
+                  allowOverflow={false}
+                  closeOnEscape
+                >
+                  <FloatingPanelTrigger asChild>
+                    <Button type="button" variant="ghost" size="icon" className="relative size-8 cursor-pointer rounded-full bg-(--theme-tint) text-(--theme-color) after:absolute after:-inset-1.5 hover:bg-(--theme-color) hover:text-white" aria-label="Route icon legend" aria-expanded={showLegend}>
+                      <InfoIcon aria-hidden="true" className="size-4" />
+                    </Button>
+                  </FloatingPanelTrigger>
+                  {showLegend && createPortal(
+                    <div aria-hidden="true" className="fixed inset-0 z-50 bg-black/10 backdrop-blur-sm" onClick={() => setShowLegend(false)} />,
+                    document.body,
+                  )}
+                  <FloatingPanelContent positionerClassName="z-[51]!" className="max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)] rounded-xl border-0 bg-card text-card-foreground ring-1 ring-foreground/10 shadow-[-2px_2px_4px_rgba(0,0,0,0.12)]">
+                    <div ref={setLegendHeader} className="shrink-0">
+                      <FloatingPanelHeader className="rounded-t-xl border-0 bg-transparent pt-3">
+                        <FloatingPanelTitle className="text-lg" style={{ fontFamily: "BiotripCapsBold" }}>Routes Icon Legend</FloatingPanelTitle>
+                        <FloatingPanelControl>
+                          <FloatingPanelCloseTrigger asChild>
+                            <Button type="button" variant="ghost" size="icon" aria-label="Close route icon legend">
+                              <XIcon aria-hidden="true" />
+                            </Button>
+                          </FloatingPanelCloseTrigger>
+                        </FloatingPanelControl>
+                      </FloatingPanelHeader>
+                    </div>
+                    <div className="min-h-0 flex-1 overflow-y-auto">
+                      <div ref={setLegendContent} className="flex flex-col gap-4 p-4">
+                        <ul className="flex flex-col gap-2">
+                          {Object.entries(routeAgeIcons).map(([status, { Icon, title, description }]) => (
+                            <li key={status} className="flex items-center gap-2 text-sm sm:text-base">
+                              <Icon aria-hidden="true" className="size-5 shrink-0" />
+                              <span><strong>{title}:</strong> {description}</span>
+                            </li>
+                          ))}
+                        </ul>
+                        <p className="text-muted-foreground">After routes are over 9 months old, route setters will begin planning to remove or update them in order of their age.</p>
+                      </div>
+                    </div>
+                  </FloatingPanelContent>
+                </FloatingPanel>
+              )}
+            </div>
             <p className="text-sm text-muted-foreground">
               {isPast ? "Explore previously removed routes." : "Explore the routes currently on the wall."}
             </p>
@@ -238,17 +350,18 @@ export default function RoutesPage({ isPast = false }) {
               <div className="p-1">
                 <Card style={{ background: route.hold_color }}>
                   <CardContent className="@container">
-                    <div className="mb-2 grid grid-cols-2 items-center gap-2 p-2 @min-[320px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-                      <div className="col-start-1 row-start-1 justify-self-start">
+                    <div className={`mb-2 grid grid-cols-2 items-center gap-2 p-2 ${isPast ? "@min-[480px]:grid-cols-[minmax(max-content,1fr)_auto_minmax(0,1fr)]" : "@min-[320px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"}`}>
+                      <div className={`col-start-1 row-start-1 justify-self-start ${isPast ? "col-span-2 @min-[480px]:col-span-1" : ""}`}>
                         <RouteDateBadge
                           date={isPast ? route.date_to_remove : route.date_created}
                           isPast={isPast}
+                          setDate={isPast ? route.date_created : undefined}
                         />
                       </div>
-                      <Badge variant="secondary" className="col-span-2 row-start-2 justify-self-center text-lg @min-[320px]:col-span-1 @min-[320px]:col-start-2 @min-[320px]:row-start-1" style={{ fontFamily: "Bellfast" }}>
+                      <Badge variant="secondary" className={`row-start-2 text-lg ${isPast ? "col-start-1 justify-self-start @min-[480px]:col-start-2 @min-[480px]:row-start-1 @min-[480px]:justify-self-center" : "col-span-2 justify-self-center @min-[320px]:col-span-1 @min-[320px]:col-start-2 @min-[320px]:row-start-1"}`} style={{ fontFamily: "Bellfast" }}>
                         <span className="relative top-[0.1em]">{`WALL #${route.wall}`}</span>
                       </Badge>
-                      <Badge variant="secondary" className="col-start-2 row-start-1 justify-self-end text-xl text-black @min-[320px]:col-start-3" style={{ fontFamily: "Bellfast" }}>
+                      <Badge variant="secondary" className={`col-start-2 justify-self-end text-xl text-black ${isPast ? "row-start-2 @min-[480px]:col-start-3 @min-[480px]:row-start-1" : "row-start-1 @min-[320px]:col-start-3"}`} style={{ fontFamily: "Bellfast" }}>
                         <span className="relative top-[0.1em]">
                           {route.route_grade}
                         </span>
