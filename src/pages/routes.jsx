@@ -73,6 +73,15 @@ function compareRouteGrades(a, b, order) {
     : naturalOrder.compare(second, first)
 }
 
+function compareRouteColorNames(a, b) {
+  const first = a.color_name
+  const second = b.color_name
+
+  if (!first) return second ? 1 : 0
+  if (!second) return -1
+  return naturalOrder.compare(first, second)
+}
+
 function RouteDateBadge({ date, isPast, setDate }) {
   const indicator = isPast ? null : routeAgeIcons[getRouteAgeStatus(date)]
 
@@ -189,6 +198,8 @@ export default function RoutesPage({ isPast = false }) {
     ))
   } else if (sortOrder === "easiest" || sortOrder === "hardest") {
     visibleRoutes.sort((a, b) => compareRouteGrades(a, b, sortOrder))
+  } else if (sortOrder === "color") {
+    visibleRoutes.sort(compareRouteColorNames)
   }
   const noMatches = routes.length > 0 && visibleRoutes.length === 0
 
@@ -328,6 +339,7 @@ export default function RoutesPage({ isPast = false }) {
             <option value="oldest">{isPast ? "Sort: Oldest removed first" : "Sort: Oldest first"}</option>
             <option value="easiest">Sort: Easiest first</option>
             <option value="hardest">Sort: Hardest first</option>
+            <option value="color">Sort: Color</option>
           </RouteFilter>
           <RouteFilter label="Wall" value={wall} onChange={(value) => changeFilter(setWall, value)}>
             <option value="">All walls</option>
